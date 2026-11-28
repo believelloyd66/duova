@@ -360,7 +360,7 @@
                         <input
                             type="text"
                             id="roomCode"
-                            maxlength="8"
+                            maxlength="6"
                             placeholder="Enter room code"
                             autocomplete="off">
 
@@ -395,6 +395,43 @@
 
 
 
+        <!-- DUOVA GAME SCREEN -->
+        <section id="gameSection" class="game-section" hidden>
+        
+            <div class="game-header">
+                <button id="backToLobbyButton" type="button">
+                    Back to Lobby
+                </button>
+        
+                <div class="game-room-info">
+                    <span>ROOM</span>
+                    <strong id="activeGameRoomCode">------</strong>
+                </div>
+        
+                <button id="leaveGameButton" type="button">
+                    Leave
+                </button>
+            </div>
+        
+            <div class="game-heading">
+                <p>DUOVA ONLINE GAME</p>
+                <h1 id="activeGameTitle">Truth or Dare</h1>
+                <p id="activeGameDescription">
+                    Play together, wherever you are.
+                </p>
+            </div>
+        
+            <div id="gameContent" class="game-content">
+                <!-- Game interface will be loaded here -->
+            </div>
+        
+            <div class="game-footer">
+                <span id="gamePlayerCount">0 players online</span>
+                <span>DUOVA</span>
+            </div>
+        
+        </section>
+
         <!-- FOOTER -->
 
         <footer class="footer">
@@ -411,6 +448,8 @@
         </footer>
 
     </main>
+
+
 
 
     <!-- JAVASCRIPT WILL BE CONNECTED LATER -->
