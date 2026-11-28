@@ -1,0 +1,36 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$roomCode": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.child('hostId').val() === auth.uid && newData.child('code').val() === $roomCode && (newData.child('game').val() === 'truth' || newData.child('game').val() === 'wheel') && newData.child('status').val() === 'waiting' && newData.child('maxPlayers').val() === 8 && newData.child('players').child(auth.uid).exists() && newData.child('players').child(auth.uid).child('isHost').val() === true && newData.child('players').child(auth.uid).child('nickname').isString() && newData.child('players').child(auth.uid).child('nickname').val().length >= 2 && newData.child('players').child(auth.uid).child('nickname').val().length <= 18",
+        "players": {
+          "$playerId": {
+            ".write": "auth != null && auth.uid === $playerId && ((!data.exists() && root.child('rooms').child($roomCode).child('status').val() === 'waiting' && newData.child('nickname').isString() && newData.child('nickname').val().length >= 2 && newData.child('nickname').val().length <= 18 && newData.child('isHost').val() === false) || (data.exists() && newData.child('nickname').val() === data.child('nickname').val() && newData.child('isHost').val() === data.child('isHost').val() && newData.child('joinedAt').val() === data.child('joinedAt').val()))",
+            ".validate": "newData.hasChildren(['nickname', 'online', 'isHost', 'joinedAt'])",
+            "online": {
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        },
+        "status": {
+          ".write": "auth != null && root.child('rooms').child($roomCode).child('hostId').val() === auth.uid && data.val() === 'waiting' && newData.val() === 'playing'"
+        },
+        "gameState": {
+          ".read": "auth != null && root.child('rooms').child($roomCode).child('players').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('rooms').child($roomCode).child('players').child(auth.uid).exists() && ((!data.exists() && root.child('rooms').child($roomCode).child('hostId').val() === auth.uid) || (data.exists() && data.child('currentPlayerId').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['currentPlayerId', 'turnOrder', 'turnIndex', 'round', 'phase', 'promptType', 'promptText', 'resultIndex', 'resultText', 'updatedAt']) && newData.child('currentPlayerId').isString() && root.child('rooms').child($roomCode).child('players').child(newData.child('currentPlayerId').val()).exists() && newData.child('turnOrder').hasChildren() && newData.child('turnIndex').isNumber() && newData.child('turnIndex').val() >= 0 && newData.child('turnIndex').val() <= 7 && newData.child('round').isNumber() && newData.child('round').val() >= 1 && newData.child('phase').isString() && (newData.child('phase').val() === 'choose' || newData.child('phase').val() === 'prompt' || newData.child('phase').val() === 'result') && newData.child('promptType').isString() && (newData.child('promptType').val() === '' || newData.child('promptType').val() === 'truth' || newData.child('promptType').val() === 'dare') && newData.child('promptText').isString() && newData.child('resultIndex').isNumber() && newData.child('resultIndex').val() >= -1 && newData.child('resultIndex').val() <= 7 && newData.child('resultText').isString() && newData.child('updatedAt').isNumber()"
+        },
+        "chat": {
+          ".read": "auth != null && root.child('rooms').child($roomCode).child('players').child(auth.uid).exists()",
+          "$messageId": {
+            ".write": "auth != null && !data.exists() && root.child('rooms').child($roomCode).child('players').child(auth.uid).exists() && newData.child('senderId').val() === auth.uid && newData.child('nickname').isString() && newData.child('message').isString() && newData.child('message').val().length > 0 && newData.child('message').val().length <= 500",
+            ".validate": "newData.hasChildren(['senderId', 'nickname', 'message', 'createdAt'])"
+          }
+        }
+      }
+    }
+  }
+}
