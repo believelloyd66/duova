@@ -5,7 +5,8 @@ import {
     watchRoom,
     stopWatchingRoomListener,
     canStartGame,
-    getOnlinePlayerCount
+    getOnlinePlayerCount,
+    startOnlineGame
 } from "./multiplayer.js";
 
 import {
@@ -28,6 +29,7 @@ let roomListener = null;
 let currentRoomData = null;
 let startGameCallback = null;
 let chatInitialized = false;
+let hasOpenedGame = false;
 
 
 /* =========================================
@@ -82,6 +84,7 @@ export function openLobby(roomCode, onStart = null) {
     currentRoomCode = roomCode.toUpperCase();
 
     startGameCallback = onStart;
+    hasOpenedGame = false;
 
     roomSection.innerHTML = `
 
@@ -209,35 +212,33 @@ function setupLobbyButtons() {
     });
 
 
-    startButton?.addEventListener("click", () => {
+    startButton?.addEventListener("click", async () => {
 
-        if (!currentRoomData) return;
+        if (!currentRoomData || typeof startGameCallback !== "function") return;
+
+        // A player who returned to the lobby can reopen the running game.
+        if (currentRoomData.status === "playing") {
+            startGameCallback(currentRoomData);
+            return;
+        }
 
         const playerId = auth.currentUser?.uid;
 
         if (!canStartGame(currentRoomData, playerId)) {
-
             updateLobbyControls(currentRoomData);
-
             return;
-
-        }
-
-        if (typeof startGameCallback !== "function") {
-
-            updateLobbyStatus(
-                "Game start has not been connected yet."
-            );
-
-            return;
-
         }
 
         startButton.disabled = true;
-
         startButton.textContent = "Starting...";
 
-        startGameCallback(currentRoomData);
+        try {
+            await startOnlineGame(currentRoomCode);
+        } catch (error) {
+            console.error("DUOVA START GAME ERROR:", error);
+            updateLobbyStatus(error.message || "Could not start the game.");
+            if (currentRoomData) updateLobbyControls(currentRoomData);
+        }
 
     });
 
@@ -269,6 +270,11 @@ function listenToLobby() {
             }
 
             currentRoomData = room;
+
+            if (room.status === "playing" && !hasOpenedGame && typeof startGameCallback === "function") {
+                hasOpenedGame = true;
+                startGameCallback(room);
+            }
 
             renderPlayers(room);
 
@@ -418,14 +424,10 @@ function updateLobbyControls(room) {
 
     if (room.status === "playing") {
 
-        startButton.textContent = "Game Starting...";
+        startButton.textContent = "Return to Game";
+        startButton.disabled = false;
 
-        startButton.disabled = true;
-
-        updateLobbyStatus(
-            "The game is starting."
-        );
-
+        updateLobbyStatus("The game is already in progress.");
         return;
 
     }
@@ -541,5 +543,6 @@ export function closeLobby() {
     currentRoomData = null;
 
     startGameCallback = null;
+    hasOpenedGame = false;
 
 }
