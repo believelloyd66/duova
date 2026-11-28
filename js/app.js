@@ -8,6 +8,10 @@ import {
     openLobby
 } from "./lobby.js";
 
+import {
+    openGameScreen
+} from "./game-manager.js";
+
 
 /* =========================================
    DUOVA — MAIN JAVASCRIPT
@@ -34,6 +38,8 @@ const createRoomButton = document.getElementById("createRoomButton");
 const joinRoomButton = document.getElementById("joinRoomButton");
 
 const roomSection = document.getElementById("roomSection");
+const createRoomButtonMarkup = createRoomButton.innerHTML;
+const joinRoomButtonMarkup = joinRoomButton.innerHTML;
 
 
 /* =========================================
@@ -146,30 +152,29 @@ createRoomButton.addEventListener("click", async () => {
             "success"
         );
 
-        openLobby(room.code, () => {
-
-            showMessage(
-                "Game starting will be connected to the backend next.",
-                "info"
-            );
-
-        });
+        openLobby(room.code, openGameScreen);
 
         console.log("ROOM CREATED:", room);
 
     } catch (error) {
 
-        console.error("CREATE ROOM ERROR:", error);
+        console.error("CREATE ROOM ERROR:", {
+            code: error.code,
+            message: error.message,
+            error
+        });
 
         showMessage(
-            error.message || "Could not create room.",
+            error.code
+                ? `Create room failed (${error.code}). ${error.message}`
+                : error.message || "Could not create room.",
             "error"
         );
 
     } finally {
 
         createRoomButton.disabled = false;
-        createRoomButton.textContent = "Create Room";
+        createRoomButton.innerHTML = createRoomButtonMarkup;
 
     }
 
@@ -207,14 +212,7 @@ joinRoomButton.addEventListener("click", async () => {
             "success"
         );
 
-        openLobby(room.code, () => {
-
-            showMessage(
-                "Game starting will be connected to the backend next.",
-                "info"
-            );
-
-        });
+        openLobby(room.code, openGameScreen);
 
         console.log("ROOM JOINED:", room);
 
@@ -230,7 +228,7 @@ joinRoomButton.addEventListener("click", async () => {
     } finally {
 
         joinRoomButton.disabled = false;
-        joinRoomButton.textContent = "Join Room";
+        joinRoomButton.innerHTML = joinRoomButtonMarkup;
 
     }
 
