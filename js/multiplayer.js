@@ -114,20 +114,29 @@ function validateRoomCode(code) {
    ========================================== */
 
 async function registerPlayerPresence(roomCode, playerId) {
-
     const onlineRef = ref(
         db,
         `rooms/${roomCode}/players/${playerId}/online`
     );
 
-    // Register automatic offline status when disconnected.
+    try {
+        await onDisconnect(onlineRef).set(false);
+        await set(onlineRef, true);
 
-    await onDisconnect(onlineRef).set(false);
+        return true;
 
-    // Mark this player as online.
+    } catch (error) {
+        console.error("DUOVA PRESENCE ERROR:", {
+            code: error.code,
+            message: error.message,
+            roomCode,
+            playerId
+        });
 
-    await set(onlineRef, true);
-
+        // The room/player record may already exist.
+        // Do not incorrectly report that creation/joining failed.
+        return false;
+    }
 }
 
 
@@ -480,4 +489,60 @@ export function canStartGame(room, playerId) {
         onlinePlayers <= MAX_PLAYERS
     );
 
+}
+
+
+/* =========================================
+   DUOVA — START ONLINE GAME
+   ========================================= */
+
+export async function startOnlineGame(roomCode) {
+    if (!auth.currentUser) {
+        throw new Error("You are not signed in.");
+    }
+
+    const roomRef = ref(db, `rooms/${roomCode}`);
+    const roomSnapshot = await get(roomRef);
+
+    if (!roomSnapshot.exists()) {
+        throw new Error("This room no longer exists.");
+    }
+
+    const room = roomSnapshot.val();
+
+    if (room.hostId !== auth.currentUser.uid) {
+        throw new Error("Only the room host can start the game.");
+    }
+
+    if (room.status !== "waiting") {
+        throw new Error("This game has already started.");
+    }
+
+    if (!canStartGame(room, auth.currentUser.uid)) {
+        throw new Error("Not enough players to start the game.");
+    }
+
+    await set(
+        ref(db, `rooms/${roomCode}/status`),
+        "playing"
+    );
+
+    return true;
+}
+
+
+/* =========================================
+   11. LEAVE ROOM PRESENCE
+   ========================================= */
+
+export async function leaveOnlineRoom(roomCode) {
+    if (!auth.currentUser) return false;
+
+    const onlineRef = ref(
+        db,
+        `rooms/${validateRoomCode(roomCode)}/players/${auth.currentUser.uid}/online`
+    );
+
+    await set(onlineRef, false);
+    return true;
 }
